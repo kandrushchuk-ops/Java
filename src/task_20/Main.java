@@ -5,46 +5,34 @@ import java.util.List;
 import java.util.concurrent.*;
 
 public class Main {
-    public static void main(String[] args) {
-        int taskCount = 10;
-        int poolSize = 3;
+    public static void main(String[] args) throws InterruptedException, ExecutionException {
 
-        ExecutorService executor = Executors.newFixedThreadPool(poolSize);
-        List<Future<List<String>>> futures = new ArrayList<>();
+        ExecutorService executor = Executors.newFixedThreadPool(10);
 
-        System.out.println("=== ЗАПУСК ПУЛА ИЗ " + poolSize + " ПОТОКОВ ===");
-        System.out.println("Планируется выполнить " + taskCount + " задач параллельно.\n");
+        List<Callable<List<String>>> tasks = new ArrayList<>();
 
-        // 1. Отправляем задачи в пул
-        for (int i = 0; i < taskCount; i++) {
+
+        for (int i = 0; i < 10; i++) {
             Callable<List<String>> task = new FileGeneratorTask();
-            Future<List<String>> future = executor.submit(task);
-            futures.add(future);
+            tasks.add(task);
         }
 
-        // 2. Собираем результаты
-
-        for (int i = 0; i < futures.size(); i++) {
-            try {
-                Future<List<String>> future = futures.get(i);
+        System.out.println("Отправляем 10 задач на выполнение...");
 
 
-                List<String> result = future.get();
-
-                System.out.println("\n[MAIN] Задача #" + (i + 1) + " завершена.");
-                System.out.println("[MAIN] Получено имен файлов: " + result.size() + " шт.");
+        List<Future<List<String>>> futures = executor.invokeAll(tasks);
 
 
-            } catch (InterruptedException e) {
-                System.out.println("Программа была прервана.");
-                Thread.currentThread().interrupt();
-            } catch (ExecutionException e) {
-                System.out.println("Ошибка при выполнении задачи: " + e.getCause().getMessage());
-            }
+        List<String> allCreatedFiles = new ArrayList<>();
+        for (Future<List<String>> future : futures) {
+            List<String> result = future.get();
+            allCreatedFiles.addAll(result);
         }
 
+        System.out.println("Все задачи завершены!");
+        System.out.println("Всего создано файлов: " + allCreatedFiles.size());
+        System.out.println("Список файлов: " + allCreatedFiles);
 
         executor.shutdown();
-        System.out.println("\n=== ВСЕ ЗАДАЧИ ВЫПОЛНЕНЫ. ПУЛ ЗАКРЫТ ===");
     }
 }
